@@ -4,11 +4,11 @@ Branch `tillage/bgfx-172` is LWJGL 3.4.3 with the bgfx binding updated to bgfx A
 swap chains and the rest of the API between 157 and 172). The first commit is upstream's API 157 update,
 cherry-picked from LWJGL `master`.
 
-Only two artifacts differ from upstream, both published as `3.4.3.172`:
+Only two artifacts differ from upstream, both published as `3.4.3.172.1` (`<base>.<bgfx API>.<fork revision>`):
 
 | Artifact | Why it changes |
 |----------|----------------|
-| `org.lwjgl:lwjgl` | The generated `JNI` class (and `liblwjgl`) holds one invoker per native signature that any binding uses. New bgfx signatures need new invokers. The 12 invokers dropped are ones only the old bgfx binding used. |
+| `org.lwjgl:lwjgl` | The generated `JNI` class (and `liblwjgl`) holds one invoker per native signature that any binding uses. New bgfx signatures need new invokers. The 12 invokers dropped are ones only the old bgfx binding used. Upstream's JDK 25 `JNI` (FFM downcalls) is left out, so every JDK calls the native invokers: the FFM version allocates a `MemorySegment` per call whenever the JIT does not inline the whole downcall. |
 | `org.lwjgl:lwjgl-bgfx` | The binding and `libbgfx`. |
 
 Every other LWJGL module keeps coming from Maven Central at 3.4.3. `tillage/package.py` starts from the upstream

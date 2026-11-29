@@ -13,8 +13,9 @@ permissions:
 env:
   # Upstream LWJGL release this branch starts from; every other module comes from Maven Central at this version.
   LWJGL_BASE: 3.4.3
-  # Published version: <base>.<bgfx API version>. Bump together with BGFX_CMAKE_TAG.
-  TILLAGE_VERSION: 3.4.3.172
+  # Published version: <base>.<bgfx API version>[.<fork revision>]. Bump together with BGFX_CMAKE_TAG; a change of
+  # the fork alone adds or bumps the revision.
+  TILLAGE_VERSION: 3.4.3.172.1
   # bgfx.cmake release whose bgfx commit libbgfx is built from. Tillage pins the same release's shaderc.
   BGFX_CMAKE_TAG: v1.172.9657-621
 

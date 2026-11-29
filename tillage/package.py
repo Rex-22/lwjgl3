@@ -41,13 +41,20 @@ PLATFORMS = {
     "natives-windows-arm64": ("windows/arm64", "", ".dll"),
 }
 
-# Core classes that the generator rewrites when binding signatures change. On JDK 25 and later, JNI calls through the
-# nested JNIBindings interface (FFM downcalls), so it must match JNI.class: upstream's copy lacks the new invokers.
+# Core classes that the generator rewrites when binding signatures change.
 CORE_CLASSES = [
     "org/lwjgl/system/JNI.class",
+]
+
+# Upstream's JDK 25 JNI, dropped so JDK 25 and later call the native JNI invokers in liblwjgl like older JDKs. The FFM
+# version wraps every call's function address in a new MemorySegment, which the JIT removes only when it inlines the
+# whole downcall: in a large caller (a Vulkan pass recording its draws) it does not, so each Vulkan or bgfx call
+# allocates. The native invokers take the address and handles as plain longs, allocate nothing and cost about the
+# same (4 ns against 3.6 ns a call). liblwjgl already holds every invoker, so nothing else changes.
+DROPPED_CORE_CLASSES = {
     "META-INF/versions/25/org/lwjgl/system/JNI.class",
     "META-INF/versions/25/org/lwjgl/system/JNI$JNIBindings.class",
-]
+}
 
 
 def download(url: str) -> bytes:
@@ -122,9 +129,10 @@ def main() -> int:
 
     print(f"Packaging LWJGL {args.version} (from {args.base}) into {args.out}")
 
-    # Core: upstream jar with the regenerated JNI classes.
+    # Core: upstream jar with the regenerated JNI class, and without the JDK 25 FFM JNI.
     core = {name: (args.classes / "core" / name).read_bytes() for name in CORE_CLASSES}
-    write(args.out, "lwjgl", args.version, ".jar", rewrite_jar(central("lwjgl", args.base, ".jar"), core))
+    jar = rewrite_jar(central("lwjgl", args.base, ".jar"), core, drop=lambda name: name in DROPPED_CORE_CLASSES)
+    write(args.out, "lwjgl", args.version, ".jar", jar)
     write(args.out, "lwjgl", args.version, ".pom", pom(central("lwjgl", args.base, ".pom"), args.base, args.version))
 
     # bgfx: upstream jar with every class of the binding replaced.
